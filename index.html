@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>تشخيص الإعلان الخاسر</title>
+<meta name="claude:search" content="أداة عربية لتاجر الدفع عند الاستلام: يدخل أرقام حملة ميتا (المصروف، الأوردرات، نسبة التسليم) فتحسب نقطة التعادل وتقول له أوقف أو استنى أو عدّل أو كمّل أو كبّر مع السبب وموعد المراجعة. تشبه حاسبة ROAS وCPA وتشخيص القمع.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#EEF2F5;--card:#fff;--ink:#12263A;--mut:#5B6B7A;--line:#D5DDE3;--good:#0F7B4F;--bad:#B3261E;--warn:#9A6500;--wait:#3B5B8C;--tint:#E6EBF0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E1821;--card:#16232F;--ink:#E7EEF4;--mut:#93A3B2;--line:#2A3A48;--good:#4CC38A;--bad:#FF8A80;--warn:#E6B450;--wait:#8DB1E8;--tint:#1D2D3B;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0E1821;--card:#16232F;--ink:#E7EEF4;--mut:#93A3B2;--line:#2A3A48;--good:#4CC38A;--bad:#FF8A80;--warn:#E6B450;--wait:#8DB1E8;--tint:#1D2D3B;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.35rem;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 16px;font-size:.92rem}
+#verdict{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:16px;margin-bottom:18px}
+#verdict .w{font-size:2rem;font-weight:700;line-height:1.2}
+#verdict.good{border-color:var(--good)}#verdict.good .w{color:var(--good)}
+#verdict.bad{border-color:var(--bad)}#verdict.bad .w{color:var(--bad)}
+#verdict.warn{border-color:var(--warn)}#verdict.warn .w{color:var(--warn)}
+#verdict.wait{border-color:var(--wait)}#verdict.wait .w{color:var(--wait)}
+#verdict p{margin:6px 0 0}
+#verdict ul{margin:10px 0 0;padding-inline-start:20px}
+#verdict li{margin:4px 0}
+.next{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-weight:600}
+.m{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 18px}
+.m div{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.m b{display:block;font-size:1.1rem}.m span{color:var(--mut);font-size:.8rem}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--card);margin:0 0 14px;padding:10px 14px 14px}
+legend{font-weight:700;padding:0 6px}
+label{display:block;margin-top:10px;font-size:.92rem}
+label small{color:var(--mut);display:block;font-size:.78rem;line-height:1.4}
+input,select{width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--tint);color:var(--ink);font:inherit}
+input:focus-visible,select:focus-visible{outline:2px solid var(--wait);outline-offset:1px}
+[hidden]{display:none!important}
+.note{color:var(--mut);font-size:.8rem;line-height:1.6;margin-top:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>تشخيص الإعلان الخاسر</h1>
+<p class="sub">لتاجر الدفع عند الاستلام على ميتا. ادخل أرقام الحملة واعرف تعمل إيه ومتى تراجع.</p>
+
+<section id="verdict" aria-live="polite"></section>
+<section class="m" id="metrics"></section>
+
+<fieldset><legend>المنتج</legend>
+<label>سعر البيع (جنيه)<input id="price" type="number" inputmode="decimal"></label>
+<label>تكلفة المنتج عليك<input id="cogs" type="number" inputmode="decimal"></label>
+<label>الشحن والتغليف لكل أوردر<small>اللي بتدفعه فعلاً بعد ما تخصم اللي العميل بيدفعه</small><input id="ship" type="number" inputmode="decimal"></label>
+<label>خسارة الأوردر المرتجع (اختياري)<small>لو سبتها فاضية بنحسبها ضعف الشحن (ذهاب وعودة)</small><input id="ret" type="number" inputmode="decimal"></label>
+</fieldset>
+
+<fieldset><legend>الحملة</legend>
+<label>نوع الحملة (الهدف في ميتا)<select id="type"><option value="sales">مبيعات على الموقع</option><option value="msg">رسائل (واتساب، ماسنجر، إنستجرام)</option><option value="traffic">زيارات (Link clicks)</option><option value="eng">تفاعل أو وعي</option></select></label>
+<label>المصروف على الحملة (جنيه)<input id="spend" type="number" inputmode="decimal"></label>
+<label>أيام التشغيل<input id="days" type="number" inputmode="decimal"></label>
+<label id="cvw" hidden>عدد المحادثات التي بدأت (من ميتا)<input id="cv" type="number" inputmode="decimal"></label>
+<label><span id="ordl">عدد الأوردرات</span><small id="ordh"></small><input id="ord" type="number" inputmode="decimal"></label>
+<label>نسبة التسليم % <small>اللي اتسلم فعلاً من الأوردرات. لو مش عارف، حط تقدير متحفظ زي 70</small><input id="del" type="number" inputmode="decimal"></label>
+</fieldset>
+
+<fieldset><legend>القمع (اختياري، بيحسّن التشخيص)</legend>
+<label>مرات الظهور Impressions<input id="imp" type="number" inputmode="decimal"></label>
+<label>كليكات الرابط Link clicks<input id="clk" type="number" inputmode="decimal"></label>
+<label>إضافة للسلة<input id="atc" type="number" inputmode="decimal"></label>
+<label>Frequency<input id="freq" type="number" inputmode="decimal"></label>
+</fieldset>
+
+<p class="note">الأداة بتحسب من أرقامك أنت وهي مش مربوطة بحساب ميتا. ميتا ممكن تعدّل أرقام الأيام الأخيرة بعد ما تظهر. حدود CTR وFrequency ونسب القمع والتحويل مؤشرات استرشادية للبداية، مش قوانين، وبتختلف من منتج لمنتج. القرار النهائي ليك، ومفيش ضمان لنتيجة.</p>
+</main>
+<script>
+const $=i=>document.getElementById(i),g=i=>{const v=parseFloat($(i).value);return isNaN(v)?null:v},f=x=>Math.round(x).toLocaleString('en-US');
+function show(t,w,txt,why,next){
+ const v=$('verdict');v.className=t;
+ v.innerHTML=`<div class="w">${w}</div><p>${txt}</p>`+(why.length?`<ul>${why.map(x=>`<li>${x}</li>`).join('')}</ul>`:'')+(next?`<div class="next">${next}</div>`:'');
+}
+function metrics(a){$('metrics').innerHTML=a.map(([l,v])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}
+function ui(t){$('cvw').hidden=t!=='msg';
+ $('ordl').textContent=t==='sales'?'عدد الأوردرات (Purchase)':'عدد الأوردرات المؤكدة فعلاً';
+ $('ordh').textContent=t==='sales'?'من ميتا أو من متجرك':'من دفترك أو متجرك، مش من ميتا. المحادثة أو الكليك مش أوردر';}
+function calc(){
+ const ty=$('type').value,cv=g('cv');ui(ty);
+ if(ty==='eng'){show('wait','مش للقرار','حملة التفاعل أو الوعي بتقيس اهتمام مش مبيعات، فمينفعش نحكم عليها بربح أو خسارة.',['قيّمها بتكلفة التفاعل أو الوصول','لو الهدف مبيعات، شغّل حملة مبيعات أو رسائل بنفس الكريتيف'],'');metrics([]);return}
+ const p=g('price'),c=g('cogs'),s=g('ship'),sp=g('spend'),d=g('days'),o=g('ord'),dd=g('del');
+ let rc=g('ret');const im=g('imp'),cl=g('clk'),at=g('atc'),fr=g('freq');
+ if([p,c,s,sp,d,o,dd].includes(null)||(ty==='msg'&&cv===null)){show('wait','املأ الأرقام','السعر، التكلفة، الشحن، المصروف، الأيام، الأوردرات، ونسبة التسليم. القرار بيظهر هنا.',[],'');metrics([]);return}
+ if(rc===null)rc=s*2;
+ const dr=Math.min(100,Math.max(0,dd))/100,unit=p-c-s;
+ const be=dr*unit-(1-dr)*rc;
+ const cpa=o>0?sp/o:null,roas=sp>0?o*p/sp:0,beR=be>0?p/be:null;
+ const profit=o*dr*unit-o*(1-dr)*rc-sp;
+ const ctr=im&&cl?cl/im*100:null;
+ const ex=[];
+ if(ty==='msg'&&cv>0){const cr=o/cv;ex.push(['تكلفة المحادثة',(sp/cv).toFixed(1)+' ج'],['نسبة المحادثات لأوردر',(cr*100).toFixed(0)+'%']);if(be>0&&cr>0)ex.push(['أقصى تكلفة محادثة قبل الخسارة',(be*cr).toFixed(1)+' ج'])}
+ if(ty==='traffic'&&cl>0){const cr=o/cl;ex.push(['تكلفة الكليك',(sp/cl).toFixed(2)+' ج'],['كليكات لكل أوردر',o>0?f(cl/o):'—']);if(be>0&&cr>0)ex.push(['أقصى تكلفة كليك قبل الخسارة',(be*cr).toFixed(2)+' ج'])}
+ metrics([
+  ['تكلفة الأوردر الحالية',cpa===null?'لا يوجد':f(cpa)+' ج'],
+  ['أقصى تكلفة أوردر قبل الخسارة',be>0?f(be)+' ج':'سالبة'],
+  ['ROAS الحالي',roas.toFixed(2)],
+  ['ROAS التعادل',beR?beR.toFixed(2):'لا ينطبق'],
+  ['صافي الربح أو الخسارة',(profit<0?'−':'')+f(Math.abs(profit))+' ج'],
+  ['CTR',ctr===null?'—':ctr.toFixed(1)+'%']
+ ].concat(ex));
+ const diag=()=>{const a=[];
+  if(ty==='msg'&&cv>0){const x=o/cv*100;if(x<15)a.push(`${x.toFixed(0)}% بس من المحادثات بقت أوردر: راجع سرعة الرد، وضوح السعر قبل المحادثة، ومتابعة اللي سكت`)}
+  if(ty==='traffic'&&cl>0){const x=o/cl*100;if(x<1)a.push(`${x.toFixed(1)}% بس من الكليكات بقت أوردر: المشكلة في الصفحة أو العرض أو سرعة التحميل`)}
+  if(ctr!==null&&ctr<1)a.push(`CTR ${ctr.toFixed(1)}% أقل من 1%: الكريتيف أو أول 3 ثواني ضعيفين`);
+  if(fr!==null&&fr>3)a.push(`Frequency ${fr}: الناس شافت الإعلان كتير، بدّل الكريتيف`);
+  if(at!==null&&cl){const x=at/cl*100;if(x<4)a.push(`إضافة للسلة ${x.toFixed(1)}% من الكليكات: راجع الصفحة والسعر والعرض`)}
+  if(at&&o){const y=o/at*100;if(y<25)a.push(`${y.toFixed(0)}% بس من السلات بقت أوردر: راجع الشحن وطرق الدفع وخطوات الطلب`)}
+  if(dd<70)a.push(`التسليم ${dd}%: جزء من المشكلة في تأكيد الأوردر والأوردرات الوهمية`);
+  if(!a.length)a.push('مؤشرات القمع المتاحة كويسة. جرّب عرض أو كريتيف مختلف.');
+  return a};
+ if(be<=0){
+  show('bad','أوقف','المنتج بيخسر قبل ما تحسب الإعلان.',[`مع تسليم ${dd}% كل أوردر بيعمل ${f(be)} جنيه في المتوسط حتى لو الإعلان ببلاش`,'الحل في السعر أو الشحن أو نسبة التسليم، مش في الإعلان'],'ارجع بعد ما تعدّل التسعير أو التسليم.');return}
+ const mult=sp/be,need=2*be-sp;
+ if(d<3||mult<2||(ty==='msg'&&cv<20)){
+  const why=[`المصروف ${f(sp)} جنيه، والمطلوب على الأقل ${f(2*be)} جنيه (ضعف أقصى تكلفة أوردر) و3 أيام`];
+  if(need>0)why.push(`باقي حوالي ${f(need)} جنيه قبل ما الأرقام تثبت حاجة`);
+  if(ty==='msg'&&cv<20)why.push('محتاج 20 محادثة على الأقل عشان نسبة التحويل لأوردر تبقى مقروءة');
+  why.push('متعدلش الاستهداف أو الميزانية دلوقتي');
+  show('wait','استنى','لسه بدري على قرار صح.',why,'راجع تاني بعد 24 ساعة.');return}
+ if(o===0){
+  show('bad','أوقف','صرفت أكتر من ضعف المسموح ومفيش ولا أوردر.',diag(),'بدّل الكريتيف أو العرض وابدأ اختبار جديد 48 ساعة.');return}
+ const r=cpa/be;
+ if(r>1.3)show('bad','أوقف أو غيّر',`تكلفة الأوردر ${f(cpa)} جنيه والمسموح ${f(be)}. الحملة بتخسر.`,diag(),'وقّف الحملة دي، أو غيّر عنصر واحد بس وجرّب 48 ساعة.');
+ else if(r>1)show('warn','عدّل',`تكلفة الأوردر ${f(cpa)} جنيه، فوق المسموح (${f(be)}) بشوية.`,diag(),'متكبّرش الميزانية. غيّر عنصر واحد وراجع بعد 48 ساعة.');
+ else if(r>0.7)show('good','كمّل',`تكلفة الأوردر ${f(cpa)} جنيه تحت المسموح (${f(be)}). ربح بهامش ضعيف.`,['سيب الميزانية زي ما هي وحسّن الكريتيف أو الصفحة'],'راجع بعد 72 ساعة.');
+ else if(o>=10)show('good','كبّر',`تكلفة الأوردر ${f(cpa)} جنيه، أقل بكتير من المسموح (${f(be)}) على ${o} أوردر.`,['زوّد الميزانية 20% بس، مش أكتر'],'راجع بعد 48 إلى 72 ساعة. لو تكلفة الأوردر وصلت للمسموح، ارجع للميزانية القديمة.');
+ else show('good','كمّل',`النتيجة كويسة، بس ${o} أوردر عينة صغيرة.`,['كمّل بنفس الميزانية لحد 10 أوردرات على الأقل قبل ما تكبّر'],'راجع بعد 48 ساعة.');
+}
+const EN={
+'تشخيص الإعلان الخاسر':'Losing Ad Diagnosis',
+'لتاجر الدفع عند الاستلام على ميتا. ادخل أرقام الحملة واعرف تعمل إيه ومتى تراجع.':'For cash-on-delivery sellers on Meta. Enter your campaign numbers and see what to do and when to review.',
+'المنتج':'Product','الحملة':'Campaign','القمع (اختياري، بيحسّن التشخيص)':'Funnel (optional, improves diagnosis)',
+'سعر البيع (جنيه)':'Selling price (EGP)','تكلفة المنتج عليك':'Product cost to you','الشحن والتغليف لكل أوردر':'Shipping & packaging per order','خسارة الأوردر المرتجع (اختياري)':'Loss per returned order (optional)',
+'نوع الحملة (الهدف في ميتا)':'Campaign type (Meta objective)','المصروف على الحملة (جنيه)':'Campaign spend (EGP)','أيام التشغيل':'Days running','عدد الأوردرات':'Orders','نسبة التسليم %':'Delivery rate %','إضافة للسلة':'Add to cart',
+'عدد المحادثات التي بدأت (من ميتا)':'Conversations started (from Meta)','عدد الأوردرات (Purchase)':'Orders (Purchase)','عدد الأوردرات المؤكدة فعلاً':'Confirmed orders (actual)',
+'مبيعات على الموقع':'Website sales','رسائل (واتساب، ماسنجر، إنستجرام)':'Messages (WhatsApp, Messenger, Instagram)','زيارات (Link clicks)':'Traffic','تفاعل أو وعي':'Engagement / Awareness',
+'استنى':'Wait','أوقف':'Stop','أوقف أو غيّر':'Stop or change','عدّل':'Adjust','كمّل':'Continue','كبّر':'Scale up','املأ الأرقام':'Enter numbers','مش للقرار':'Not for decisions',
+'تكلفة الأوردر الحالية':'Current cost per order','أقصى تكلفة أوردر قبل الخسارة':'Max cost per order before loss','ROAS الحالي':'Current ROAS','ROAS التعادل':'Break-even ROAS','صافي الربح أو الخسارة':'Net profit / loss',
+'تكلفة المحادثة':'Cost per conversation','نسبة المحادثات لأوردر':'Conversation to order rate','أقصى تكلفة محادثة قبل الخسارة':'Max cost per conversation before loss',
+'تكلفة الكليك':'Cost per click','كليكات لكل أوردر':'Clicks per order','أقصى تكلفة كليك قبل الخسارة':'Max cost per click before loss',
+'راجع تاني بعد 24 ساعة.':'Check again in 24 hours.','ارجع بعد ما تعدّل التسعير أو التسليم.':'Come back after fixing pricing or delivery.',
+'بدّل الكريتيف أو العرض وابدأ اختبار جديد 48 ساعة.':'Change the creative or offer and run a new 48-hour test.',
+'وقّف الحملة دي، أو غيّر عنصر واحد بس وجرّب 48 ساعة.':'Pause this campaign, or change one element only and test for 48 hours.',
+'متكبّرش الميزانية. غيّر عنصر واحد وراجع بعد 48 ساعة.':'Do not raise the budget. Change one element and review in 48 hours.',
+'راجع بعد 72 ساعة.':'Review in 72 hours.','راجع بعد 48 ساعة.':'Review in 48 hours.',
+'راجع بعد 48 إلى 72 ساعة. لو تكلفة الأوردر وصلت للمسموح، ارجع للميزانية القديمة.':'Review in 48 to 72 hours. If cost per order reaches the limit, go back to the old budget.'};
+function tr(r){const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT),a=[];let n;while(n=w.nextNode())a.push(n);
+ a.forEach(n=>{const t=n.nodeValue.trim(),e=EN[t];if(e)n.nodeValue=n.nodeValue.replace(t,t+' · '+e)})}
+const run=()=>{calc();tr(document.body)};
+document.querySelectorAll('input,select').forEach(i=>i.addEventListener('input',run));run();
+</script>
+</body>
+</html>
